@@ -21,26 +21,60 @@
 
 ## Установка
 
+Три шага, всё в терминале. Открыть терминал: **Ctrl+Alt+T**.
+
+### Шаг 1. Зависимости (один раз)
+
+Скопируй блок целиком, вставь в терминал и нажми Enter. Пароль — от твоего
+аккаунта Mint (при вводе символы не видны — это нормально).
+
+```bash
+sudo apt update
+sudo apt install -y python3-gi python3-gi-cairo gir1.2-gtk-3.0 \
+                    python3-cairo python3-numpy python3-pil python3-tomli
+```
+
+### Шаг 2. Скачать
+
 ```bash
 git clone https://github.com/erian0318/ascii-eye-mint.git
 cd ascii-eye-mint
+```
+
+Нет `git`? Поставь: `sudo apt install -y git`. Или нажми **Code → Download ZIP**,
+распакуй и зайди в папку — например `cd ~/Загрузки/ascii-eye-mint-main`
+(в английской локали `~/Downloads/ascii-eye-mint-main`).
+
+### Шаг 3. Установить и запустить
+
+```bash
 chmod +x *.sh
 ./install.sh
 ```
 
-Без git тоже можно: **Code → Download ZIP**, распаковать и запустить
-`./install.sh` из папки.
+Скрипт скопирует приложение в `~/.local/share/ascii-eye`, включит автозапуск
+при входе и сразу запустит обои.
 
-Скрипт проверит зависимости, скопирует всё в `~/.local/share/ascii-eye`,
-пропишет автозапуск и сразу запустит обои.
+### Всё одной командой
 
-Если чего-то не хватает:
+Если не хочется по шагам — вставь это целиком:
 
 ```bash
-sudo apt update
-sudo apt install python3-gi python3-gi-cairo gir1.2-gtk-3.0 \
-                 python3-cairo python3-numpy python3-pil python3-tomli
+sudo apt update && sudo apt install -y python3-gi python3-gi-cairo gir1.2-gtk-3.0 \
+  python3-cairo python3-numpy python3-pil python3-tomli && \
+git clone https://github.com/erian0318/ascii-eye-mint.git && \
+cd ascii-eye-mint && chmod +x *.sh && ./install.sh
 ```
+
+### Проверить и остановить
+
+```bash
+python3 ~/.local/share/ascii-eye/main.py --status   # работает?
+~/.local/share/ascii-eye/stop.sh                    # убрать глаз
+~/.local/share/ascii-eye/start.sh                   # вернуть
+```
+
+Если после `install.sh` глаз не появился — смотри лог `~/.cache/ascii-eye.log`.
 
 > Python — системный `python3` (не venv), как в Linux Mint по умолчанию.
 
@@ -156,11 +190,16 @@ ascii-eye.desktop  шаблон автозапуска
 glitches. The window is click-through, stays below normal windows on all
 workspaces, and is started automatically at login.
 
+**Install**
+
 ```bash
+sudo apt install -y python3-gi python3-gi-cairo gir1.2-gtk-3.0 \
+                    python3-cairo python3-numpy python3-pil python3-tomli
 git clone https://github.com/erian0318/ascii-eye-mint.git
 cd ascii-eye-mint && chmod +x *.sh && ./install.sh
 ```
 
-Requires Python 3, GTK3, PyGObject, pycairo, NumPy, Pillow, and the
-`DejaVu Sans Mono` font (all available in Mint's repos). X11 only.
-Config: `~/.local/share/ascii-eye/config.toml`.
+The installer copies the app to `~/.local/share/ascii-eye`, adds it to
+autostart, and launches it right away. X11 only (Cinnamon/X11 session).
+Requires the `DejaVu Sans Mono` font (preinstalled on Mint). Config:
+`~/.local/share/ascii-eye/config.toml`.
