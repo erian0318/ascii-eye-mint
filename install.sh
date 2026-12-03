@@ -40,9 +40,13 @@ if [ "${XDG_SESSION_TYPE:-x11}" != "x11" ]; then
 fi
 
 # ---- копирование ----
+# старый экземпляр держит в памяти старый код — останавливаем его
+if [ -x "$DEST/stop.sh" ]; then
+    "$DEST/stop.sh" >/dev/null 2>&1 || true
+fi
 mkdir -p "$DEST"
 FILES=(main.py renderer_ink.py eye_model.py glyphs.py pointer.py config.py
-       config.toml run.sh start.sh stop.sh toggle.sh uninstall.sh
+       x11desk.py config.toml run.sh start.sh stop.sh toggle.sh uninstall.sh
        ascii-eye.desktop README.md)
 for f in "${FILES[@]}"; do
     [ -f "$SRC/$f" ] || continue

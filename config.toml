@@ -10,7 +10,7 @@ idle_after = 90          # через сколько секунд простоя
 brightness = 1.0         # общая яркость глаза (0.4 … 1.3)
 edge_fade = 0.06         # затухание канвы к краям (шов с чёрным окном)
 scale_filter = "bilinear" # bilinear | nearest | good  (nearest = жёсткие пиксели)
-window_type = "desktop"  # desktop (за иконками) | dock | normal (если desktop не виден)
+window_type = "desktop"  # desktop (обои под иконками) | normal | dock
 pause_when_obscured = false  # пауза, если окно полностью перекрыто (может «залипнуть» под иконками)
 
 # --- размер/производительность ------------------------------------------------

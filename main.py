@@ -11,6 +11,7 @@ import pathlib
 import signal
 import sys
 import time
+import traceback
 
 try:
     import cairo
@@ -26,6 +27,7 @@ except Exception as exc:      # noqa: BLE001
         f"({exc})\n")
     raise SystemExit(1)
 
+import x11desk
 from config import load_config
 from eye_model import EyeState
 from glyphs import GlyphAtlas, find_font
@@ -194,6 +196,8 @@ class EyeWallpaper(Gtk.Window):
         self.ptr = PointerInput(self.sx, self.sy, self.sw, self.sh)
         self.paused = False
         self.pause_when_obscured = bool(d.get("pause_when_obscured", False))
+        self._xlib = self._xdpy = None
+        self._icons_done = False
         self.t0 = self.last = time.monotonic()
         self.fps = int(fps_override or p.get("fps", d.get("fps", 24)))
         self.fps = max(1, min(self.fps, 120))
@@ -213,26 +217,36 @@ class EyeWallpaper(Gtk.Window):
             win.move_resize(self.sx, self.sy, self.sw, self.sh)
         # клики/колёсико проходят сквозь окно на рабочий стол
         self.input_shape_combine_region(cairo.Region())
-        # уходим под слой иконок nemo-desktop (иначе они прячутся)
-        for delay in (300, 1200, 3000, 6000):
-            GLib.timeout_add(delay, self._lower)
-        GLib.timeout_add_seconds(20, self._relower)
+        # Иконки Nemo держим поверх сцены: один remap его окна (см. x11desk.py).
+        # Сами опускаться нельзя — на Cinnamon ниже лежат обои csd-background.
+        self._xlib, self._xdpy = x11desk.open_display()
+        for delay in (1200, 4000, 9000, 20000):
+            GLib.timeout_add(delay, self._raise_icons)
 
-    def _lower(self):
-        win = self.get_window()
-        if win is not None:
-            win.lower()
+    def _raise_icons(self):
+        if self._icons_done or self._xlib is None:
+            return False
+        try:
+            if x11desk.raise_nemo_icons(self._xlib, self._xdpy):
+                self._icons_done = True
+        except Exception:      # noqa: BLE001
+            traceback.print_exc()
         return False
-
-    def _relower(self):
-        self._lower()
-        return True
 
     def on_visibility(self, _w, ev):
         if self.pause_when_obscured:
             self.paused = ev.state == Gdk.VisibilityState.FULLY_OBSCURED
 
     def tick(self):
+        """Кадр. Ошибка рендера не должна убивать таймер и оставлять пустое окно."""
+        try:
+            return self._tick()
+        except Exception:      # noqa: BLE001
+            traceback.print_exc()
+            GLib.timeout_add(1000, self.tick)
+            return False
+
+    def _tick(self):
         now = time.monotonic()
         dt, self.last = min(now - self.last, 0.1), now
         if self.paused:
@@ -254,6 +268,14 @@ class EyeWallpaper(Gtk.Window):
         return False
 
     def on_draw(self, _w, cr):
+        try:
+            self._paint(cr)
+        except Exception:      # noqa: BLE001
+            traceback.print_exc()
+            cr.set_source_rgb(0.0, 0.0, 0.0)
+            cr.paint()
+
+    def _paint(self, cr):
         cr.set_source_rgb(*self.bg)
         cr.paint()
         if self.scale != 1.0:
