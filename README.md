@@ -100,6 +100,38 @@ cd ~/ascii-eye-mint && git pull && ./install.sh
 
 Если папку с репозиторием удалял — просто поставь заново по инструкции выше.
 
+## Полное удаление и переустановка
+
+Если что-то сломалось и хочется начать с чистого листа — сначала удали всё:
+
+```bash
+~/.local/share/ascii-eye/uninstall.sh
+rm -rf ~/.local/share/ascii-eye
+rm -f ~/.config/autostart/ascii-eye.desktop
+rm -f ~/.local/share/applications/ascii-eye.desktop
+rm -f ~/.cache/ascii-eye.log
+rm -rf ~/ascii-eye-mint
+```
+
+Затем поставь заново:
+
+```bash
+cd ~
+git clone https://github.com/erian0318/ascii-eye-mint.git
+cd ascii-eye-mint
+chmod +x *.sh
+./install.sh
+```
+
+Одной строкой (удаление + чистая установка):
+
+```bash
+~/.local/share/ascii-eye/uninstall.sh 2>/dev/null; rm -rf ~/.local/share/ascii-eye ~/ascii-eye-mint; rm -f ~/.config/autostart/ascii-eye.desktop ~/.local/share/applications/ascii-eye.desktop ~/.cache/ascii-eye.log; cd ~ && git clone https://github.com/erian0318/ascii-eye-mint.git && cd ascii-eye-mint && chmod +x *.sh && ./install.sh
+```
+
+`uninstall.sh` сохраняет копию конфига в `~/.config/ascii-eye.toml.bak` —
+если она не нужна, удали и её.
+
 ## Управление
 
 ```bash
@@ -166,23 +198,31 @@ cd ~/ascii-eye-mint && git pull && ./install.sh
 
 ## Если что-то не так
 
-**Экран чёрный, глаза нет**
-- `python3 ~/.local/share/ascii-eye/main.py --status` — запущен ли процесс.
-- Смотри лог `~/.cache/ascii-eye.log` — теперь ошибки рендера туда пишутся.
+**Глаз не виден, вместо него обычный рабочий стол**
+- Смотри лог: `tail -n 30 ~/.cache/ascii-eye.log`. Свежая версия пишет туда
+  две контрольные строки:
+  - `ASCII Eye: окно 0x… 1280x720 …` — окно создано и растянуто на экран;
+  - `ASCII Eye: первый кадр отрисован` — рендер дошёл до экрана.
+- Нет строки про окно → приложение не дошло до показа (ошибка выше в логе).
+- Есть «окно», нет «первый кадр» → падает отрисовка, в логе будет traceback.
+- Есть обе строки → окно рисует, но его перекрывают. Поставь в конфиге
+  `desktop_icons = "hidden"`, перезапусти: `stop.sh && start.sh`.
 - Проверь сессию: `echo $XDG_SESSION_TYPE` → должно быть `x11`.
 - Убедись, что стоит свежая версия: `cd ~/ascii-eye-mint && git pull && ./install.sh`
   (старый процесс держит в памяти старый код, установщик его перезапускает).
-- Попробуй в конфиге `window_type = "normal"` — удобно проверить, что рендер жив.
 
 **Иконки рабочего стола**
-- По умолчанию сцена живёт в слое `DESKTOP`, а иконки `nemo-desktop`
-  поднимаются над ней одним пересозданием его окна через 1–2 секунды после
-  старта. Если иконок нет — перезапусти обои: `stop.sh; start.sh`.
+- По умолчанию `desktop_icons = "hidden"`: глаз лежит поверх иконок, поэтому
+  сами иконки за ним не видны. Это самый надёжный режим — ни обои
+  (`csd-background`), ни `nemo-desktop` не могут спрятать глаз.
+- Нужны иконки поверх глаза? Поставь `desktop_icons = "above"` и перезапусти.
+  Тогда один раз пересоздаётся окно Nemo и иконки поднимаются наверх. На части
+  систем Nemo рисует и сам фон — тогда глаз уйдёт под него, верни `"hidden"`.
 - На Cinnamon обои рисует `csd-background`, иконки — `nemo-desktop`, порядок
-  задаёт `Muffin`. Поэтому окно нельзя «опускать вниз» — оно окажется под
+  задаёт `Muffin`. Поэтому окно нельзя «опускать вниз»: оно окажется под
   обоями. Если правишь код, не добавляй `win.lower()`.
-- Если наоборот: иконки видны, а глаза нет — поставь `window_type = "normal"`
-  (глаз будет поверх иконок, зато точно виден) или `"dock"`.
+- Ещё вариант — `window_type = "normal"` в конфиге: обычное окно поверх обоев,
+  ниже всех приложений. Помогает, если слой `desktop` ведёт себя странно.
 
 **Тормозит / греется**
 - Уменьши `display.canvas_pixels` до `700000`–`800000`.
@@ -204,7 +244,7 @@ renderer_ink.py    рендер багрового ASCII-глаза в RGBA (num
 eye_model.py       взгляд/моргание/зрачок/глитчи/пульс
 glyphs.py          атлас глифов из шрифта (Pillow)
 pointer.py         курсор/клики через X11 root window
-x11desk.py         слой Cinnamon: иконки nemo-desktop над сценой (ctypes/libX11)
+x11desk.py         опционально: поднять иконки nemo-desktop над сценой (libX11)
 config.py          чтение config.toml (tomllib/tomli)
 config.toml        все настройки
 *.sh               запуск/остановка/установка
@@ -241,3 +281,8 @@ cd ascii-eye-mint && git pull && ./install.sh
 The installer stops the running instance, copies the new files, and starts the
 wallpaper again. Your config is kept (a possible new default lands next to it
 as `config.toml.new`).
+
+**Desktop icons.** By default the eye covers them (`desktop_icons = "hidden"`).
+Set `desktop_icons = "above"` to raise Nemo's icons above the eye; on some
+systems Nemo also paints the background, which hides the eye — go back to
+`"hidden"`.

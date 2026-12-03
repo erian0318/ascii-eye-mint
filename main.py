@@ -150,7 +150,6 @@ class EyeWallpaper(Gtk.Window):
         self.set_skip_pager_hint(True)
         self.set_accept_focus(False)
         self.set_focus_on_map(False)
-        self.set_app_paintable(True)
 
         disp = Gdk.Display.get_default()
         mon = None
@@ -164,6 +163,8 @@ class EyeWallpaper(Gtk.Window):
             self.sx, self.sy, self.sw, self.sh = 0, 0, 1920, 1080
         if self.sw <= 0 or self.sh <= 0:
             self.sw, self.sh = 1920, 1080
+        self.resize(self.sw, self.sh)
+        self.move(self.sx, self.sy)
 
         cw, ch, cols, rows, w, h, scale = choose_layout(self.d, p, self.sw, self.sh)
         self.cw, self.ch = cw, ch
@@ -198,6 +199,7 @@ class EyeWallpaper(Gtk.Window):
         self.pause_when_obscured = bool(d.get("pause_when_obscured", False))
         self._xlib = self._xdpy = None
         self._icons_done = False
+        self._frames = 0
         self.t0 = self.last = time.monotonic()
         self.fps = int(fps_override or p.get("fps", d.get("fps", 24)))
         self.fps = max(1, min(self.fps, 120))
@@ -215,13 +217,27 @@ class EyeWallpaper(Gtk.Window):
         win = self.get_window()
         if win is not None:
             win.move_resize(self.sx, self.sy, self.sw, self.sh)
+        GLib.timeout_add(800, self._log_window)
         # клики/колёсико проходят сквозь окно на рабочий стол
         self.input_shape_combine_region(cairo.Region())
-        # Иконки Nemo держим поверх сцены: один remap его окна (см. x11desk.py).
-        # Сами опускаться нельзя — на Cinnamon ниже лежат обои csd-background.
+        # Сами не опускаемся: на Cinnamon ниже лежат обои (csd-background).
+        # desktop_icons = "above" дополнительно поднимает иконки Nemo над глазом.
         self._xlib, self._xdpy = x11desk.open_display()
-        for delay in (1200, 4000, 9000, 20000):
-            GLib.timeout_add(delay, self._raise_icons)
+        if str(self.d.get("desktop_icons", "hidden")).lower() == "above":
+            for delay in (1200, 4000, 9000):
+                GLib.timeout_add(delay, self._raise_icons)
+
+    def _log_window(self):
+        win = self.get_window()
+        if win is not None:
+            try:
+                print(f"ASCII Eye: окно 0x{win.get_xid():x} "
+                      f"нужно {self.sw}x{self.sh} в {self.sx},{self.sy}; "
+                      f"факт {win.get_width()}x{win.get_height()}, "
+                      f"viewable={win.is_viewable()}", flush=True)
+            except Exception:      # noqa: BLE001
+                traceback.print_exc()
+        return False
 
     def _raise_icons(self):
         if self._icons_done or self._xlib is None:
@@ -270,6 +286,9 @@ class EyeWallpaper(Gtk.Window):
     def on_draw(self, _w, cr):
         try:
             self._paint(cr)
+            if self._frames == 0:
+                print("ASCII Eye: первый кадр отрисован", flush=True)
+            self._frames += 1
         except Exception:      # noqa: BLE001
             traceback.print_exc()
             cr.set_source_rgb(0.0, 0.0, 0.0)
