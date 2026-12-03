@@ -1,0 +1,166 @@
+# ASCII Eye — живые обои для Linux Mint (Cinnamon / X11)
+
+<p align="center">
+  <a href="screenshots/desktop.jpg"><img src="screenshots/desktop.jpg" alt="ASCII Eye — багровый глаз на рабочем столе" width="880"></a>
+</p>
+
+Багровый «ксерокс»-глаз из мелких глифов: смотрит за курсором, моргает,
+дышит, пульсирует и ломается breaker-глитчами. Окно кликается насквозь,
+лежит под окнами и на всех рабочих столах — как настоящие обои.
+
+Работает на **Cinnamon/X11**. На Wayland не рассчитан (см. «Если что-то не так»).
+
+## Возможности
+
+- Один большой глаз по центру, собранный из глифов (3 тона: чёрный / багровый / белый).
+- Следит за курсором с инерцией, моргает, зрачок дышит и пульсирует.
+- Вокруг — «кожа» с трещинами, красной крупой, пылью и угольками.
+- Breaker-глитчи: разрывы строк, datamosh-блоки, сканлайны, RGB-сдвиг; клик — overdrive.
+- Клики проходят насквозь, окно не в панели задач, на всех рабочих столах.
+- Низкий CPU: рендер ~1 млн пикселей, 24 fps, авто-троттлинг до 15 fps при простое.
+
+## Установка
+
+```bash
+git clone https://github.com/erian0318/ascii-eye-mint.git
+cd ascii-eye-mint
+chmod +x *.sh
+./install.sh
+```
+
+Без git тоже можно: **Code → Download ZIP**, распаковать и запустить
+`./install.sh` из папки.
+
+Скрипт проверит зависимости, скопирует всё в `~/.local/share/ascii-eye`,
+пропишет автозапуск и сразу запустит обои.
+
+Если чего-то не хватает:
+
+```bash
+sudo apt update
+sudo apt install python3-gi python3-gi-cairo gir1.2-gtk-3.0 \
+                 python3-cairo python3-numpy python3-pil python3-tomli
+```
+
+> Python — системный `python3` (не venv), как в Linux Mint по умолчанию.
+
+## Управление
+
+```bash
+~/.local/share/ascii-eye/start.sh    # запустить в фоне
+~/.local/share/ascii-eye/stop.sh     # остановить
+~/.local/share/ascii-eye/toggle.sh   # вкл/выкл
+~/.local/share/ascii-eye/run.sh      # запуск в терминале (для отладки)
+```
+
+Проверить, работает ли: `python3 ~/.local/share/ascii-eye/main.py --status`.
+Лог: `~/.cache/ascii-eye.log`.
+
+Автозапуск включается установщиком (`~/.config/autostart/ascii-eye.desktop`).
+Убрать автозапуск — удалить этот файл. Полностью удалить всё — `uninstall.sh`
+(копия конфига сохранится в `~/.config/ascii-eye.toml.bak`).
+
+## Настройка
+
+Всё в одном файле: `~/.local/share/ascii-eye/config.toml`.
+После правок:
+
+```bash
+~/.local/share/ascii-eye/stop.sh && ~/.local/share/ascii-eye/start.sh
+```
+
+Что чаще всего крутят:
+
+| Параметр | Что делает |
+|---|---|
+| `display.fps` | кадры/с (24 по умолчанию; 20 — легче, 30 — плавнее) |
+| `display.brightness` | яркость глаза |
+| `display.canvas_pixels` | бюджет пикселей канвы: меньше = быстрее, больше = чётче |
+| `display.max_upscale` | максимальное растяжение канвы (крупнее глаз) |
+| `presets.crimson_ink.size_frac` | ширина глаза от ширины канвы (0.7–0.9) |
+| `presets.crimson_ink.glitch` | сила/частота глитчей (0…1) |
+| `presets.crimson_ink.follow_stiffness` | резкость слежения за курсором |
+| `palette.*` | цвета: белок, радужка, кожа, трещины, блик |
+
+Палитра — 3 тона: чёрный фон, багровая радужка/кожа, белый белок.
+Меняешь `sclera`, `iris_outer`, `iris_inner` — меняется «настроение» глаза.
+
+`style = "ink"` — единственный стиль в этой сборке (багровый ксерокс).
+
+**2K/4K.** Канва по умолчанию ~1 млн пикселей и растягивается до экрана.
+На 2560×1440/3840×2160 глаз будет крупным, но мягче. Если хочется резче:
+`canvas_pixels = 1600000` (2K) или `2200000` (4K) и `max_upscale = 2.0`,
+но тогда вырастет нагрузка на CPU — проверяй `fps` и температуру.
+
+## Скриншоты
+
+| Взгляд в сторону | Глитч / overdrive |
+|---|---|
+| ![](screenshots/look.jpg) | ![](screenshots/glitch.jpg) |
+
+## Как это устроено
+
+- `renderer_ink.py` считает глаз на numpy-канве из ячеек-глифов (~1 млн px):
+  склера, радужка с радиальными волокнами, зрачок, веки, кожа и трещины.
+  Статичные слои (кожа, трещины, вены, виньетка) считаются один раз.
+- Готовый RGBA-буфер отдаётся в cairo `ImageSurface` без копирования;
+  GTK рисует его на весь экран с аккуратным растяжением.
+- Глитчи — пост-обработка буфера: сдвиги полос, datamosh-блоки, сканлайны,
+  RGB-расслоение. Никакого видео и GPU не нужно.
+
+## Если что-то не так
+
+**Экран чёрный, глаза нет**
+- `python3 ~/.local/share/ascii-eye/main.py --status` — запущен ли процесс.
+- Смотри лог `~/.cache/ascii-eye.log`.
+- Проверь сессию: `echo $XDG_SESSION_TYPE` → должно быть `x11`.
+- Попробуй в конфиге `window_type = "normal"` — удобно проверить, что рендер жив.
+
+**Иконки рабочего стола**
+- По умолчанию окно уходит под слой иконок (`window_type = "desktop"`).
+  После старта оно несколько раз опускается вниз; если иконки всё равно
+  пропали — перезапусти обои (`stop.sh; start.sh`).
+- Если наоборот: иконки видны, а глаза нет — поставь `window_type = "normal"`
+  (глаз будет поверх иконок, зато точно виден) или `"dock"`.
+
+**Тормозит / греется**
+- Уменьши `display.canvas_pixels` до `700000`–`800000`.
+- Поставь `display.fps = 20` и `max_upscale = 1.2`.
+- `scale_filter = "nearest"` чуть дешевле и даёт «жёсткие» пиксели.
+
+**Wayland**
+- Нужна X11-сессия. На экране входа Cinnamon выбери «Cinnamon (X11)».
+
+**Хочу вернуть свои обои**
+- `stop.sh` — глаз исчезнет, останется обычный рабочий стол.
+- `uninstall.sh` — убрать автозапуск и файлы.
+
+## Состав
+
+```
+main.py            GTK3-окно на весь экран, клик-сквозь, PID, fps
+renderer_ink.py    рендер багрового ASCII-глаза в RGBA (numpy)
+eye_model.py       взгляд/моргание/зрачок/глитчи/пульс
+glyphs.py          атлас глифов из шрифта (Pillow)
+pointer.py         курсор/клики через X11 root window
+config.py          чтение config.toml (tomllib/tomli)
+config.toml        все настройки
+*.sh               запуск/остановка/установка
+ascii-eye.desktop  шаблон автозапуска
+```
+
+## English
+
+**ASCII Eye** is a live wallpaper for Linux Mint Cinnamon (X11): a crimson
+"xerox ink" eye made of glyphs that follows the cursor, blinks, breathes and
+glitches. The window is click-through, stays below normal windows on all
+workspaces, and is started automatically at login.
+
+```bash
+git clone https://github.com/erian0318/ascii-eye-mint.git
+cd ascii-eye-mint && chmod +x *.sh && ./install.sh
+```
+
+Requires Python 3, GTK3, PyGObject, pycairo, NumPy, Pillow, and the
+`DejaVu Sans Mono` font (all available in Mint's repos). X11 only.
+Config: `~/.local/share/ascii-eye/config.toml`.

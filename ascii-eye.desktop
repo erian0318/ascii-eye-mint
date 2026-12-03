@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=ASCII Eye
+Comment=Живые обои: багровый ASCII-глаз
+Exec="__APP_DIR__/run.sh"
+Path=__APP_DIR__
+Terminal=false
+NoDisplay=true
+X-GNOME-Autostart-enabled=true
+X-GNOME-Autostart-Delay=3
