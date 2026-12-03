@@ -78,6 +78,28 @@ python3 ~/.local/share/ascii-eye/main.py --status   # работает?
 
 > Python — системный `python3` (не venv), как в Linux Mint по умолчанию.
 
+## Обновление
+
+Если обои уже установлены, обновиться до свежей версии:
+
+```bash
+cd ~/ascii-eye-mint
+git pull
+./install.sh
+```
+
+`install.sh` сам остановит старый экземпляр, скопирует новые файлы и запустит
+обои заново. Конфиг сохраняется: если ты его правил, новая версия ляжет рядом
+как `config.toml.new` — старые настройки не потеряются.
+
+Всё одной строкой:
+
+```bash
+cd ~/ascii-eye-mint && git pull && ./install.sh
+```
+
+Если папку с репозиторием удалял — просто поставь заново по инструкции выше.
+
 ## Управление
 
 ```bash
@@ -209,3 +231,13 @@ The installer copies the app to `~/.local/share/ascii-eye`, adds it to
 autostart, and launches it right away. X11 only (Cinnamon/X11 session).
 Requires the `DejaVu Sans Mono` font (preinstalled on Mint). Config:
 `~/.local/share/ascii-eye/config.toml`.
+
+**Update**
+
+```bash
+cd ascii-eye-mint && git pull && ./install.sh
+```
+
+The installer stops the running instance, copies the new files, and starts the
+wallpaper again. Your config is kept (a possible new default lands next to it
+as `config.toml.new`).
